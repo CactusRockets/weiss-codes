@@ -2,11 +2,11 @@
 #include <Wire.h>
 #include "debug.h"
 #include "model.h"
+#include "auxiliary.h"
 #include "app_server.h"
 #include "telemetry.h"
 
 #define BUTTON_PIN 4
-#define EXPECTED_PACKET_SIZE 31
 
 int valueButton;
 String solo_message = "";
@@ -45,22 +45,12 @@ void loop()
 
     Serial.println("LoRa available!");
 
-    receiveString();
+    // Descarta mensagens cortadas ou corrompidas
+    // O formato do JSON está documentado em DataFlight::fromJson (model.h)
+    if (!receiveString() || !data.fromJson(telemetry_message))
+      return;
 
-    // PADRÃO DE MENSAGEM TRANSMITIDA - CUIDADO AO MUDAR ISSO
-    // Numero do pacote -> primeiros 5 dígitos sem sinal
-    // Altitude -> próximos 7 dígitos COM sinal
-    // Aceleração em Z -> próximos 5 dígitos COM sinal
-    // Quaternion W -> próximos 4 dígitos COM sinal
-    // Quaternion X -> próximos 4 dígitos COM sinal
-    // Quaternion Y -> próximos 4 dígitos COM sinal
-    // Quartenion Z -> próximos 4 dígitos COM sinal
-    // CUIDADO - Paraquedas - próximo dígito, no final do quaternion Z, é uma flag de ativação do paraquedas
-    // Latitude -> próximos 6 dígitos COM sinal
-    // Longitude -> próximos 6 dígitos COM sinal
-
-    debugMessage(telemetry_message);
-    // debugMessageString(telemetry_message);
+    debugMessage(data);
 
     Serial.println("Mensagem Recebida: ");
     Serial.println(telemetry_message);
@@ -70,8 +60,6 @@ void loop()
     if (ws.count() > 0)
     {
       StaticJsonDocument<500> doc;
-
-      data = DataFlight(telemetry_message);
 
       doc["package"] = data.getPackage();
       doc["altitude"] = data.getAltitude();

@@ -13,7 +13,6 @@
 HardwareSerial LoRaSerial(2);
 
 String telemetry_message = "";
-#define TELEMETRY_MESSAGE_LENGTH 46
 
 void modoReceptor()
 {
@@ -51,11 +50,19 @@ void transmitString(String string)
   LoRaSerial.println(string);
 }
 
-void receiveString()
+// Lê uma linha do LoRa. Retorna true se ela tiver o formato de um JSON completo
+bool receiveString()
 {
   modoReceptor();
   String new_message = LoRaSerial.readStringUntil('\n');
-  if (new_message.length() >= 46){
-    telemetry_message = new_message;
+  new_message.trim(); // remove o '\r' enviado pelo println
+
+  if (!new_message.startsWith("{") || !new_message.endsWith("}"))
+  {
+    Serial.println("Mensagem incompleta descartada");
+    return false;
   }
+
+  telemetry_message = new_message;
+  return true;
 }

@@ -1,4 +1,4 @@
-#include "auxiliary.h"
+#include <ArduinoJson.h>
 
 float maxVelocity = 0;
 float maxAcceleration = 0;
@@ -17,8 +17,8 @@ private:
     int parachute;
     bool skib1;
     bool skib2;
-    float latitude;
-    float longitude;
+    double latitude;
+    double longitude;
     float velocity;
     float velocityX;
     float velocityY;
@@ -34,26 +34,47 @@ public:
     // Construtor padrão
     DataFlight()
         : package(0), altitude(0.0), accelerationZ(0.0), quaternionW(1.0), 
-          quaternionX(0.0), quaternionY(0.0), quaternionZ(0.0), parachute(0), 
-          latitude(0.0), longitude(0.0), velocity(0.0), velocityX(0.0),
+          quaternionX(0.0), quaternionY(0.0), quaternionZ(0.0), parachute(0),
+          skib1(false), skib2(false), latitude(0.0), longitude(0.0), velocity(0.0), velocityX(0.0),
           velocityY(0.0), velocityZ(0.0), acceleration(0.0), accelerationX(0.0), 
           accelerationY(0.0) {}
 
-    // Construtor com parâmetros
-    DataFlight(String message)
+    // Preenche os dados a partir do JSON enviado pela aviônica:
+    // {"n":pacote,"a":altitude,"z":accelZ,"q":[w,x,y,z],"p":paraquedas,"g":[lat,long]}
+    // Retorna false, sem alterar o objeto, se a mensagem estiver incompleta ou corrompida
+    bool fromJson(const String &message)
     {
-        package = extractNumber(message.substring(0, 5), 5);
-        altitude = 0.001 * extractNumber(message.substring(5, 12), 7, true);
-        accelerationZ = 0.01 * extractNumber(message.substring(12, 17), 5, true);
-        quaternionW = 0.01 * extractNumber(message.substring(17, 21), 4, true);
-        quaternionX = 0.01 * extractNumber(message.substring(21, 25), 4, true);
-        quaternionY = 0.01 * extractNumber(message.substring(25, 29), 4, true);
-        quaternionZ = 0.01 * extractNumber(message.substring(29, 33), 4, true);
-        parachute = message.substring(33, 34).toInt(); 
+        StaticJsonDocument<512> doc;
+        DeserializationError error = deserializeJson(doc, message);
+        if (error)
+        {
+            Serial.print("JSON inválido: ");
+            Serial.println(error.c_str());
+            return false;
+        }
+
+        JsonArray q = doc["q"];
+        JsonArray g = doc["g"];
+
+        if (!doc["n"].is<int>() || !doc["a"].is<float>() || !doc["z"].is<float>() ||
+            !doc["p"].is<int>() || q.size() != 4 || g.size() != 2)
+        {
+            Serial.println("JSON com campos faltando");
+            return false;
+        }
+
+        package = doc["n"];
+        altitude = doc["a"];
+        accelerationZ = doc["z"];
+        quaternionW = q[0];
+        quaternionX = q[1];
+        quaternionY = q[2];
+        quaternionZ = q[3];
+        parachute = doc["p"];
         skib1 = (parachute > 0);
         skib2 = (parachute > 1);
-        latitude = -0.0001 * extractNumber(message.substring(34, 40), 6);
-        longitude = -0.0001 * extractNumber(message.substring(40, 47), 6);
+        latitude = g[0];
+        longitude = g[1];
 
         // Valores default que precisam mudar no futuro
         velocity = 1;
@@ -63,6 +84,8 @@ public:
         acceleration = 1;
         accelerationX = 1;
         accelerationY = 5;
+
+        return true;
     }
 
     // Getters
@@ -76,8 +99,8 @@ public:
     int getParachute() const { return parachute; }
     bool getSkib1() const { return skib1; }
     bool getSkib2() const { return skib2; }
-    float getLatitude() const { return latitude; }
-    float getLongitude() const { return longitude; }
+    double getLatitude() const { return latitude; }
+    double getLongitude() const { return longitude; }
     float getVelocity() const { return velocity; }
     float getVelocityX() const { return velocityX; }
     float getVelocityY() const { return velocityY; }
@@ -113,8 +136,8 @@ public:
     void setQuaternionY(float quatY) { quaternionY = quatY; }
     void setQuaternionZ(float quatZ) { quaternionZ = quatZ; }
     void setParachute(int par) { parachute = par; }
-    void setLatitude(float lat) { latitude = lat; }
-    void setLongitude(float lon) { longitude = lon; }
+    void setLatitude(double lat) { latitude = lat; }
+    void setLongitude(double lon) { longitude = lon; }
     void setVelocity(float vel) { velocity = vel; }
     void setVelocityX(float velX) { velocityX = velX; }
     void setVelocityY(float velY) { velocityY = velY; }

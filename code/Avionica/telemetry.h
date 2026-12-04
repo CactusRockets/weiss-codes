@@ -1,5 +1,5 @@
 #include <HardwareSerial.h>
-
+#include <ArduinoJson.h>
 /* CONFIGURAÇÕES LORA */
 
 // Pinos da Serial 2 do ESP32
@@ -42,6 +42,28 @@ void transmitString(const String &string)
   LoRaSerial.println(string);
 }
 
+JsonDocument constructJSON(){
+  JsonDocument doc;
+  // Chaves curtas e casas decimais limitadas para reduzir o tempo no ar
+  doc["n"] = package_counter;
+  doc["a"] = serialized(String(allData.bmpData.altitude, 2));
+  doc["z"] = serialized(String(allData.imuData.accelZ, 2));
+
+  JsonArray q = doc["q"].to<JsonArray>();
+  q.add(serialized(String(allData.imuData.quaternion_w, 2)));
+  q.add(serialized(String(allData.imuData.quaternion_x, 2)));
+  q.add(serialized(String(allData.imuData.quaternion_y, 2)));
+  q.add(serialized(String(allData.imuData.quaternion_z, 2)));
+
+  doc["p"] = allData.parachute;
+
+  JsonArray g = doc["g"].to<JsonArray>();
+  g.add(serialized(String(allData.gpsData.latitude, 5)));
+  g.add(serialized(String(allData.gpsData.longitude, 5)));
+
+  return doc;
+}
+
 void receiveString()
 {
   solo_message = LoRaSerial.readStringUntil('\n');
@@ -52,8 +74,10 @@ void transmit()
   if (LORA_WAY == LORA_STRING_METHOD)
   {
     Serial.println("Transmitindo a mensagem de telemetria");
-    Serial.println(telemetry_message);
-    transmitString(telemetry_message);
+    String payload;
+    serializeJson(constructJSON(), payload);
+    Serial.println(payload);
+    transmitString(payload); // println marca o fim da mensagem
     uint32_t start = micros();
     LoRaSerial.flush();
     uint32_t elapsed = micros() - start;

@@ -28,15 +28,15 @@ String telemetryMessage()
 {
   String result =
       fixNumberSize(package_counter, 5) + 
-      fixNumberSize((int)(allData.bmpData.altitude * 1000), 6, true) + 
+      fixNumberSize((int)(allData.bmpData.altitude * 1000), 7, true) + 
       fixNumberSize((int)(allData.imuData.accelZ * 100), 4, true) + 
       fixNumberSize((int)(allData.imuData.quaternion_w * 100), 3, true) + 
       fixNumberSize((int)(allData.imuData.quaternion_x * 100), 3, true) + 
       fixNumberSize((int)(allData.imuData.quaternion_y * 100), 3, true) + 
       fixNumberSize((int)(allData.imuData.quaternion_z * 100), 3, true) + 
       String(allData.parachute) + 
-      fixNumberSize((int)(allData.gpsData.latitude * 10000), 6) + 
-      fixNumberSize((int)(allData.gpsData.longitude * 10000), 6);
+      fixNumberSize((int)(allData.gpsData.latitude * 10000), 7, true) + 
+      fixNumberSize((int)(allData.gpsData.longitude * 10000), 7, true);
 
   Serial.println(result);
 

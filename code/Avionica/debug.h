@@ -23,6 +23,8 @@ int extractNumber(String numberText, int width, bool considerSignal = false)
             return -1 * realNumber;
         }
     }
+
+    return realNumber;
 }
 
 void debugTelemetryMessage(String message)
