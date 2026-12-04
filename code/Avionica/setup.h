@@ -59,9 +59,6 @@ void setupComponents() {
 }
 
 void getSensorsMeasures() {
-  bmpSampleValid = false;
-  imuSampleValid = false;
-  kalmanSampleValid = false;
   // Medições BMP390
   if (ENABLE_BMP) {
     readBMP();
@@ -77,10 +74,8 @@ void getSensorsMeasures() {
     }
   }
 
-  if (ENABLE_BMP && ENABLE_MPU && bmpSampleValid && imuSampleValid) {
+  if (ENABLE_BMP && ENABLE_MPU && setupMPUFlag){
     kalman_filter();
-  } else {
-    invalidateKalman();
   }
 
   //Medições GPS
@@ -90,6 +85,11 @@ void getSensorsMeasures() {
 }
 
 void resetStructs() {
-  allData = PacketData{};
+  allData = {
+    { 0,0 },        // time, parachute
+    { 0,0,0 },      // temperature, pressure, altitude
+    { 0,0,0 },      // accX, accY, accZ
+    { "", "", 0,0 }         // latitude, longitude
+  };
   soloData = { 0 }; // openParachute
 }
