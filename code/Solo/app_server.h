@@ -4,8 +4,8 @@
 #include <AsyncTCP.h>
 #include <ArduinoJson.h>
 
-const char *ssid = "CARDOSO_2G";
-const char *password = "aonet123456789";
+const char *ssid = "Daniel";
+const char *password = "senhadowifi";
 
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
